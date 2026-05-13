@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>PAINEL DE CONTROLE - CLP SIM JDVIRTUAL</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #0b2b3b, #1a4a6b, #0e2d3a);
+            background-size: 200% 200%;
+            animation: gradientShift 12s ease infinite;
+            font-family: 'Segoe UI', 'Courier New', monospace;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 15px;
+        }
+
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .simulator-container {
+            max-width: 1300px;
+            width: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(3px);
+            border-radius: 1.5rem;
+            padding: 1rem;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5), inset 0 1px 2px rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        /* Painel principal - layout compacto */
+        .dashboard {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        /* Painel frontal com I/O em horizontal */
+        .front-panel {
+            background: #2c3e2f;
+            background-image: radial-gradient(circle at 10% 20%, #3e5a3c, #1e2a1c);
+            border-radius: 1.2rem;
+            padding: 1rem;
+            box-shadow: inset 0 0 12px #00000055, 0 8px 18px black;
+            border: 1px solid #7e8c6b;
+        }
+
+        .panel-title {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #ffd966;
+            text-shadow: 2px 2px 0 #5a3e1a;
+            border-bottom: 2px solid #ffb347;
+            display: inline-block;
+            margin-bottom: 0.8rem;
+            padding-right: 1rem;
+        }
+
+        /* Seção de entradas e saídas em horizontal (flex row) */
+        .io-horizontal {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.5rem;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+        }
+
+        .io-box {
+            background: #1e2a1cb3;
+            border-radius: 1rem;
+            padding: 0.6rem;
+            flex: 1;
+            min-width: 280px;
+            backdrop-filter: blur(2px);
+        }
+
+        .io-box h3 {
+            color: #f5f0c3;
+            font-size: 0.9rem;
+            margin: 0 0 0.5rem 0;
+            text-align: center;
+        }
+
+        .led-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: center;
+            margin-bottom: 0.8rem;
+        }
+
+        .led-item {
+            text-align: center;
+            width: 60px;
+        }
+
+        .led {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: #3a2a1a;
+            box-shadow: inset 0 1px 3px black, 0 0 4px rgba(0,0,0,0.5);
+            transition: all 0.05s linear;
+            margin: 0 auto 4px;
+        }
+
+        .led.on {
+            background: #ff3333;
+            box-shadow: 0 0 12px #ff5555, inset 0 0 4px white;
+        }
+
+        .led.digital-on {
+            background: #0f0;
+            box-shadow: 0 0 12px #0f0;
+        }
+
+        .led.buzzer-on {
+            background: #ff6600;
+            box-shadow: 0 0 12px #ff9900;
+            animation: pulse 0.3s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.7; transform: scale(1.1); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        .btn-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+            margin-top: 8px;
+        }
+
+        .industrial-btn {
+            background: #414141;
+            border: none;
+            border-radius: 30px;
+            padding: 6px 12px;
+            font-weight: bold;
+            color: #eee;
+            box-shadow: 0 3px 0 #1a1a1a;
+            cursor: pointer;
+            transition: 0.07s linear;
+            font-family: monospace;
+            font-size: 0.8rem;
+        }
+        .industrial-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #1a1a1a;
+        }
+        .btn-retentive {
+            background: #5f4c2b;
+            box-shadow: 0 3px 0 #3a2a17;
+        }
+        .btn-retentive.active {
+            background: #d49b3a;
+            color: #000;
+            box-shadow: 0 0 8px gold;
+        }
+
+        /* Potenciômetros compactos */
+        .potentiometer {
+            margin-top: 0.5rem;
+            background: #2a2418;
+            border-radius: 16px;
+            padding: 8px;
+        }
+        .pot-label {
+            color: #ffcb77;
+            font-size: 0.7rem;
+        }
+        input[type="range"] {
+            width: 100%;
+            accent-color: #ff9f4a;
+        }
+
+        .analog-value {
+            background: #000000aa;
+            border-radius: 10px;
+            padding: 2px 6px;
+            text-align: center;
+            font-family: monospace;
+            font-weight: bold;
+            color: cyan;
+            font-size: 0.75rem;
+        }
+
+        /* Rotary pot compacto */
+        .rotary-poti {
+            background: #3a3020;
+            border-radius: 40px;
+            padding: 8px;
+            margin-top: 8px;
+            text-align: center;
+        }
+        .rotary-knob {
+            display: inline-block;
+            width: 55px;
+            height: 55px;
+            background: radial-gradient(circle at 30% 30%, #606060, #202020);
+            border-radius: 50%;
+            box-shadow: 0 4px 8px black;
+            cursor: grab;
+            margin: 5px auto;
+            position: relative;
+        }
+        .rotary-knob:active { cursor: grabbing; }
+        .rotary-knob::after {
+            content: "•";
+            position: absolute;
+            top: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 18px;
+            color: gold;
+        }
+        .rotary-value, .rotary-signal {
+            font-size: 0.7rem;
+            color: #ffcc88;
+        }
+
+        /* Tela de programação */
+        .program-screen {
+            background: #0a0f12e6;
+            border-radius: 1.2rem;
+            backdrop-filter: blur(8px);
+            padding: 0.8rem;
+            border: 1px solid #3cffa033;
+            box-shadow: 0 8px 20px black;
+        }
+
+        .clock-bar {
+            display: flex;
+            justify-content: space-between;
+            background: #00000080;
+            padding: 0.3rem 1rem;
+            border-radius: 40px;
+            font-family: monospace;
+            font-weight: bold;
+            font-size: 1.2rem;
+            color: #0fefa0;
+            margin-bottom: 0.8rem;
+        }
+
+        .search-area {
+            background: #1e2a2f;
+            border-radius: 40px;
+            padding: 0.2rem 0.8rem;
+            display: flex;
+            gap: 6px;
+            margin-bottom: 0.8rem;
+        }
+        .search-area input {
+            flex: 1;
+            background: #2c3e35;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 40px;
+            color: white;
+            font-size: 0.8rem;
+            outline: none;
+        }
+        .search-area button {
+            background: #00a88f;
+            border: none;
+            border-radius: 40px;
+            padding: 6px 14px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+
+        .code-editor h4 {
+            color: #00e0ff;
+            margin: 0 0 5px 0;
+            font-size: 0.9rem;
+        }
+        textarea {
+            width: 100%;
+            height: 150px;
+            background: #10181c;
+            color: #bbffcc;
+            border: 1px solid #2a9d8f;
+            border-radius: 12px;
+            padding: 8px;
+            font-family: 'Fira Code', monospace;
+            font-size: 11px;
+            resize: vertical;
+        }
+        .simu-actions {
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end;
+            margin-top: 6px;
+        }
+        .simu-btn {
+            background: #2f5f6b;
+            padding: 4px 12px;
+            border: none;
+            border-radius: 30px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 0.75rem;
+        }
+        .simu-btn.run { background: #2c7a47; }
+
+        .io-monitor {
+            display: flex;
+            gap: 10px;
+            justify-content: space-between;
+            background: #00000055;
+            border-radius: 12px;
+            padding: 6px;
+            font-size: 10px;
+            flex-wrap: wrap;
+            margin-top: 8px;
+        }
+
+        .exercises-panel {
+            background: #0f1a1ae0;
+            border-radius: 1rem;
+            padding: 0.6rem;
+            margin-top: 0.8rem;
+        }
+        .exercises-panel h4 {
+            color: #ffcc88;
+            margin: 0 0 6px 0;
+            font-size: 0.9rem;
+        }
+        .exercise-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .ex-btn {
+            background: #2a4f5e;
+            border: none;
+            border-radius: 20px;
+            padding: 4px 12px;
+            color: white;
+            font-size: 0.7rem;
+            cursor: pointer;
+        }
+        .ex-btn:hover { background: #3e7a8a; }
+
+        footer {
+            text-align: center;
+            margin-top: 0.8rem;
+            font-size: 10px;
+            color: #aaccdd;
+        }
+
+        @media (max-width: 700px) {
+            .io-box { min-width: 220px; }
+            .led-item { width: 50px; }
+            .led { width: 28px; height: 28px; }
+        }
+    </style>
+</head>
+<body>
+<div class="simulator-container">
+    <div class="dashboard">
+        <!-- PAINEL FRONTAL COM I/O HORIZONTAL -->
+        <div class="front-panel">
+            <div class="panel-title">⚙️ PAINEL DE CONTROLE - CLP SIM JDVIRTUAL</div>
+            
+            <!-- ENTRADAS DIGITAIS (horizontal) -->
+            <div class="io-horizontal">
+                <div class="io-box">
+                    <h3>🎛️ ENTRADAS DIGITAIS</h3>
+                    <div class="led-row">
+                        <div class="led-item"><div class="led" id="led_di0"></div><span class="input-sim-label">E0</span></div>
+                        <div class="led-item"><div class="led" id="led_di1"></div><span class="input-sim-label">E1</span></div>
+                        <div class="led-item"><div class="led" id="led_di2"></div><span class="input-sim-label">E2</span></div>
+                        <div class="led-item"><div class="led" id="led_di3"></div><span class="input-sim-label">E3</span></div>
+                        <div class="led-item"><div class="led" id="led_di4"></div><span class="input-sim-label">E4</span></div>
+                    </div>
+                    <div class="btn-row">
+                        <button class="industrial-btn" id="btn_pulse0">🔘 E0</button>
+                        <button class="industrial-btn btn-retentive" id="btn_latch1">🔁 E1</button>
+                        <button class="industrial-btn" id="btn_toggle2">🎚️ E2</button>
+                        <button class="industrial-btn" id="btn_toggle3">🎛️ E3</button>
+                        <button class="industrial-btn btn-retentive" id="btn_latch4">🌀 E4</button>
+                    </div>
+                </div>
+
+                <!-- SAÍDAS DIGITAIS (horizontal) -->
+                <div class="io-box">
+                    <h3>💡 SAÍDAS DIGITAIS</h3>
+                    <div class="led-row">
+                        <div class="led-item"><div class="led" id="led_q0"></div><span>Q0</span></div>
+                        <div class="led-item"><div class="led" id="led_q1"></div><span>Q1</span></div>
+                        <div class="led-item"><div class="led" id="led_q2"></div><span>Q2</span></div>
+                        <div class="led-item"><div class="led" id="led_q3"></div><span>Q3</span></div>
+                        <div class="led-item"><div class="led" id="led_q4"></div><span>Q4</span></div>
+                        <div class="led-item"><div class="led" id="led_q5"></div><span>Q5 (Buzina)</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Potenciômetros analógicos + potenciômetro rotativo -->
+            <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+                <div class="potentiometer" style="flex:1">
+                    <div class="pot-label">AI0 (0-10V)</div>
+                    <input type="range" id="pot_ai0" min="0" max="1000" value="220">
+                    <div class="analog-value" id="val_ai0">0.0V</div>
+                </div>
+                <div class="potentiometer" style="flex:1">
+                    <div class="pot-label">AI1 (4-20mA)</div>
+                    <input type="range" id="pot_ai1" min="0" max="1000" value="520">
+                    <div class="analog-value" id="val_ai1">0.0mA</div>
+                </div>
+                <div class="rotary-poti" style="flex:1">
+                    <div class="pot-label">🔘 Pot Giratório E4 (1kΩ)</div>
+                    <div class="rotary-knob" id="rotaryKnob"></div>
+                    <div class="rotary-value" id="rotaryPercent">0%</div>
+                    <div class="rotary-signal" id="rotarySignal">Brilho Q4: 0%</div>
+                </div>
+            </div>
+            <div class="analog-value" style="margin-top:6px">AQ0: <span id="aq0_display">0.00V</span> | AQ1: <span id="aq1_display">4.00mA</span></div>
+        </div>
+
+        <!-- TELA DE PROGRAMAÇÃO -->
+        <div class="program-screen">
+            <div class="clock-bar">
+                <span>🕒 CLP JDVIRTUAL</span>
+                <span id="digitalClock">--:--:--</span>
+            </div>
+            <div class="search-area">
+                <input type="text" id="searchInput" placeholder="🔍 Buscar internet..." value="Siemens LOGO tutorial">
+                <button id="searchBtn">🌐 Buscar</button>
+            </div>
+            <div class="code-editor">
+                <h4>📟 Ladder LOGO! - Script Lógico</h4>
+                <textarea id="ladderCode" spellcheck="false">
+// ===== EXEMPLO BASE =====
+// I0 a I4 (E0 a E4) - entradas digitais
+// Q0 a Q5 - saídas digitais
+// AI0, AI1 entradas analógicas
+// rotaryIntensity (0-100)
+
+// EXERCÍCIO 1: I0 aciona Q0 individual
+if (I0) Q0 = true; else Q0 = false;
+
+// EXERCÍCIO 2: I1 aciona Q1
+if (I1) Q1 = true; else Q1 = false;
+
+// EXERCÍCIO 3: I2 aciona Q2
+if (I2) Q2 = true; else Q2 = false;
+
+// EXERCÍCIO 4: I3 aciona Q3
+if (I3) Q3 = true; else Q3 = false;
+
+// EXERCÍCIO 5: I4 + pot giratório controla Q4 (brilho)
+if (I4 || rotaryIntensity > 0) Q4 = rotaryIntensity > 10;
+// Buzina Q5 acionada por E0 + E1
+if (I0 && I1) Q5 = true; else Q5 = false;
+                </textarea>
+                <div class="simu-actions">
+                    <button class="simu-btn" id="compileBtn">🔄 Compilar</button>
+                    <button class="simu-btn run" id="autoRunBtn">▶️ Auto-Sim (On)</button>
+                </div>
+            </div>
+            <div class="io-monitor">
+                <span>📟 E0=<span id="mon_i0">0</span> E1=<span id="mon_i1">0</span> E2=<span id="mon_i2">0</span> E3=<span id="mon_i3">0</span> E4=<span id="mon_i4">0</span></span>
+                <span>⚙️ Q0=<span id="mon_q0">0</span> Q1=<span id="mon_q1">0</span> Q2=<span id="mon_q2">0</span> Q3=<span id="mon_q3">0</span> Q4=<span id="mon_q4">0</span> Q5=<span id="mon_q5">0</span></span>
+                <span id="simStatus">⭐ Auto</span>
+            </div>
+            <div id="searchResult" style="background:#010e11; border-radius: 12px; padding: 5px; font-size: 0.7rem; color:#aaf; margin-top:6px;"></div>
+        </div>
+
+        <!-- PAINEL DE EXERCÍCIOS PRONTOS -->
+        <div class="exercises-panel">
+            <h4>📚 5 EXERCÍCIOS DE PROGRAMAÇÃO - CLP LOGO SIEMENS</h4>
+            <div class="exercise-buttons">
+                <button class="ex-btn" data-ex="1">📘 Ex1: E0->Q0 Individual</button>
+                <button class="ex-btn" data-ex="2">📗 Ex2: E1->Q1 e E2->Q2</button>
+                <button class="ex-btn" data-ex="3">📙 Ex3: Entradas em Grupo (E0+E1->Q0, E2+E3->Q1)</button>
+                <button class="ex-btn" data-ex="4">📕 Ex4: E4 Rotativo Controla Brilho Q4 + Buzina Q5 com E0</button>
+                <button class="ex-btn" data-ex="5">📔 Ex5: Todas entradas acionam saídas correspondentes + Lógica Combinacional</button>
+            </div>
+        </div>
+    </div>
+    <footer>🏭 CLP SIM JDVIRTUAL | Entradas/Saídas horizontais | 5 Exercícios programáveis | Potenciômetro rotativo 1kΩ</footer>
+</div>
+
+<script>
+    // ESTADO DO CLP
+    let inputs = { I0: false, I1: false, I2: false, I3: false, I4: false };
+    let outputs = { Q0: false, Q1: false, Q2: false, Q3: false, Q4: false, Q5: false, AQ0: 0.0, AQ1: 4.0 };
+    let analogInputs = { AI0: 220, AI1: 520 };
+    let rotaryIntensity = 0;
+    let lastRotation = 0;
+    
+    // Elementos DOM
+    const ledsIn = { I0: document.getElementById('led_di0'), I1: document.getElementById('led_di1'), I2: document.getElementById('led_di2'), I3: document.getElementById('led_di3'), I4: document.getElementById('led_di4') };
+    const ledsOut = { Q0: document.getElementById('led_q0'), Q1: document.getElementById('led_q1'), Q2: document.getElementById('led_q2'), Q3: document.getElementById('led_q3'), Q4: document.getElementById('led_q4'), Q5: document.getElementById('led_q5') };
+    const monI = { I0: document.getElementById('mon_i0'), I1: document.getElementById('mon_i1'), I2: document.getElementById('mon_i2'), I3: document.getElementById('mon_i3'), I4: document.getElementById('mon_i4') };
+    const monQ = { Q0: document.getElementById('mon_q0'), Q1: document.getElementById('mon_q1'), Q2: document.getElementById('mon_q2'), Q3: document.getElementById('mon_q3'), Q4: document.getElementById('mon_q4'), Q5: document.getElementById('mon_q5') };
+    const pot0 = document.getElementById('pot_ai0'), pot1 = document.getElementById('pot_ai1');
+    const valAi0 = document.getElementById('val_ai0'), valAi1 = document.getElementById('val_ai1');
+    const aq0disp = document.getElementById('aq0_display'), aq1disp = document.getElementById('aq1_display');
+    const simStatusSpan = document.getElementById('simStatus');
+    const rotaryPercentSpan = document.getElementById('rotaryPercent');
+    const rotarySignalSpan = document.getElementById('rotarySignal');
+    const rotaryKnob = document.getElementById('rotaryKnob');
+    
+    // Botões de entrada
+    const btnPulse0 = document.getElementById('btn_pulse0');
+    const btnLatch1 = document.getElementById('btn_latch1');
+    const btnToggle2 = document.getElementById('btn_toggle2');
+    const btnToggle3 = document.getElementById('btn_toggle3');
+    const btnLatch4 = document.getElementById('btn_latch4');
+    
+    const codeArea = document.getElementById('ladderCode');
+    const compileBtn = document.getElementById('compileBtn');
+    const autoRunBtn = document.getElementById('autoRunBtn');
+    const searchInput = document.getElementById('searchInput');
+    const searchBtn = document.getElementById('searchBtn');
+    const searchResultDiv = document.getElementById('searchResult');
+    
+    let autoMode = true;
+    let autoInterval = null;
+    
+    // Relógio
+    function updateClock() {
+        const now = new Date();
+        document.getElementById('digitalClock').innerText = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+    
+    function updateInputLEDs() {
+        for(let k of ['I0','I1','I2','I3','I4']) {
+            if(inputs[k]) ledsIn[k].classList.add('on'); else ledsIn[k].classList.remove('on');
+            monI[k].innerText = inputs[k]?'1':'0';
+        }
+    }
+    
+    function updateOutputLEDs() {
+        for(let k of ['Q0','Q1','Q2','Q3','Q4','Q5']) {
+            if(outputs[k]) {
+                if(k === 'Q5') ledsOut[k].classList.add('buzzer-on');
+                else ledsOut[k].classList.add('digital-on');
+            } else {
+                if(k === 'Q5') ledsOut[k].classList.remove('buzzer-on');
+                else ledsOut[k].classList.remove('digital-on');
+            }
+            monQ[k].innerText = outputs[k]?'1':'0';
+        }
+        aq0disp.innerText = outputs.AQ0.toFixed(2);
+        aq1disp.innerText = outputs.AQ1.toFixed(2);
+        rotarySignalSpan.innerHTML = `Brilho Q4: ${Math.round(rotaryIntensity)}%`;
+    }
+    
+    function updateAnalogFromPot() {
+        analogInputs.AI0 = parseInt(pot0.value);
+        analogInputs.AI1 = parseInt(pot1.value);
+        let v0 = (analogInputs.AI0/1000)*10;
+        let c1 = 4 + (analogInputs.AI1/1000)*16;
+        valAi0.innerText = `${v0.toFixed(1)}V`;
+        valAi1.innerText = `${c1.toFixed(1)}mA`;
+    }
+    pot0.addEventListener('input', () => { updateAnalogFromPot(); if(autoMode) executeLogic(); });
+    pot1.addEventListener('input', () => { updateAnalogFromPot(); if(autoMode) executeLogic(); });
+    
+    // Potenciômetro rotativo (E4)
+    let dragActive = false, startRot = 0, startY = 0;
+    function setRotary(val) {
+        let newVal = Math.min(100, Math.max(0, val));
+        if(newVal !== rotaryIntensity) {
+            rotaryIntensity = newVal;
+            rotaryPercentSpan.innerText = `${Math.round(newVal)}%`;
+            inputs.I4 = rotaryIntensity > 0;
+            if(rotaryTimeout) clearTimeout(rotaryTimeout);
+            rotaryTimeout = setTimeout(() => { inputs.I4 = false; updateInputLEDs(); if(autoMode) executeLogic(); }, 200);
+            updateInputLEDs();
+            if(autoMode) executeLogic();
+        }
+    }
+    let rotaryTimeout;
+    rotaryKnob.addEventListener('mousedown', (e) => { dragActive = true; startRot = rotaryIntensity; startY = e.clientY; e.preventDefault(); });
+    window.addEventListener('mousemove', (e) => { if(dragActive) { let delta = (startY - e.clientY)*0.5; setRotary(startRot + delta); } });
+    window.addEventListener('mouseup', () => { dragActive = false; });
+    rotaryKnob.addEventListener('touchstart', (e) => { dragActive = true; startRot = rotaryIntensity; startY = e.touches[0].clientY; e.preventDefault(); });
+    window.addEventListener('touchmove', (e) => { if(dragActive) { let delta = (startY - e.touches[0].clientY)*0.5; setRotary(startRot + delta); } });
+    window.addEventListener('touchend', () => { dragActive = false; });
+    
+    // Lógica principal
+    function executeLogic() {
+        let script = codeArea.value;
+        try {
+            let I0=inputs.I0, I1=inputs.I1, I2=inputs.I2, I3=inputs.I3, I4=inputs.I4;
+            let AI0=analogInputs.AI0, AI1=analogInputs.AI1;
+            let Q0=outputs.Q0, Q1=outputs.Q1, Q2=outputs.Q2, Q3=outputs.Q3, Q4=outputs.Q4, Q5=outputs.Q5;
+            let AQ0=outputs.AQ0, AQ1=outputs.AQ1;
+            let rotInt = rotaryIntensity;
+            const fn = new Function('I0','I1','I2','I3','I4','AI0','AI1','Q0','Q1','Q2','Q3','Q4','Q5','AQ0','AQ1','rotaryIntensity',
+                script + '; return {Q0,Q1,Q2,Q3,Q4,Q5,AQ0,AQ1};');
+            const res = fn(I0,I1,I2,I3,I4,AI0,AI1,Q0,Q1,Q2,Q3,Q4,Q5,AQ0,AQ1,rotInt);
+            outputs.Q0 = !!res.Q0; outputs.Q1 = !!res.Q1; outputs.Q2 = !!res.Q2; outputs.Q3 = !!res.Q3; outputs.Q4 = !!res.Q4; outputs.Q5 = !!res.Q5;
+            if(typeof res.AQ0 === 'number') outputs.AQ0 = Math.min(10,Math.max(0,res.AQ0));
+            if(typeof res.AQ1 === 'number') outputs.AQ1 = Math.min(20,Math.max(4,res.AQ1));
+            updateOutputLEDs();
+            simStatusSpan.innerText = autoMode ? "🟢 Auto-Sim" : "🔴 Manual";
+        } catch(e) { simStatusSpan.innerText = "⚠️ Erro!"; console.warn(e); }
+    }
+    
+    function startAutoSim() { if(autoInterval) clearInterval(autoInterval); autoInterval = setInterval(() => { if(autoMode) executeLogic(); }, 200); }
+    function stopAutoSim() { if(autoInterval) { clearInterval(autoInterval); autoInterval = null; } }
+    function setAutoMode(enable) { autoMode = enable; if(autoMode) { startAutoSim(); simStatusSpan.innerText = "🟢 Auto-Sim"; } else { stopAutoSim(); simStatusSpan.innerText = "⏸️ Manual"; } executeLogic(); }
+    
+    // Eventos botões
+    btnPulse0.addEventListener('mousedown', () => { inputs.I0 = true; updateInputLEDs(); if(autoMode) executeLogic(); });
+    btnPulse0.addEventListener('mouseup', () => { inputs.I0 = false; updateInputLEDs(); if(autoMode) executeLogic(); });
+    btnLatch1.addEventListener('click', () => { inputs.I1 = !inputs.I1; btnLatch1.classList.toggle('active', inputs.I1); updateInputLEDs(); if(autoMode) executeLogic(); });
+    btnToggle2.addEventListener('click', () => { inputs.I2 = !inputs.I2; updateInputLEDs(); if(autoMode) executeLogic(); });
+    btnToggle3.addEventListener('click', () => { inputs.I3 = !inputs.I3; updateInputLEDs(); if(autoMode) executeLogic(); });
+    btnLatch4.addEventListener('click', () => { inputs.I4 = !inputs.I4; btnLatch4.classList.toggle('active', inputs.I4); updateInputLEDs(); if(autoMode) executeLogic(); });
+    
+    autoRunBtn.addEventListener('click', () => { autoMode = !autoMode; setAutoMode(autoMode); autoRunBtn.textContent = autoMode ? "⏸️ Auto-Sim (On)" : "▶️ Auto-Sim (Off)"; });
+    compileBtn.addEventListener('click', () => { executeLogic(); });
+    
+    searchBtn.addEventListener('click', () => { let q = searchInput.value.trim(); searchResultDiv.innerHTML = q ? `🔍 Simulando busca: "${q}"<br>🔗 https://www.google.com/search?q=${encodeURIComponent(q)}` : "Digite algo"; });
+    
+    // 5 EXERCÍCIOS PRONTOS
+    const exercises = {
+        1: `// EXERCÍCIO 1: Acionamento Individual - E0 liga Q0
+if (I0) Q0 = true; else Q0 = false;
+// Demais saídas desligadas
+Q1 = false; Q2 = false; Q3 = false; Q4 = false; Q5 = false;`,
+        2: `// EXERCÍCIO 2: E1 aciona Q1, E2 aciona Q2
+if (I1) Q1 = true; else Q1 = false;
+if (I2) Q2 = true; else Q2 = false;
+Q0 = false; Q3 = false; Q4 = false; Q5 = false;`,
+        3: `// EXERCÍCIO 3: Grupo - (E0 AND E1) => Q0; (E2 AND E3) => Q1
+if (I0 && I1) Q0 = true; else Q0 = false;
+if (I2 && I3) Q1 = true; else Q1 = false;
+Q2 = false; Q3 = false; Q4 = false; Q5 = false;`,
+        4: `// EXERCÍCIO 4: Potenciômetro rotativo controla brilho Q4 + Buzina Q5 com E0
+Q4 = rotaryIntensity > 10;
+if (I0) Q5 = true; else Q5 = false;
+Q0 = false; Q1 = false; Q2 = false; Q3 = false;`,
+        5: `// EXERCÍCIO 5: Todas entradas acionam saídas correspondentes + Lógica Combinacional
+if (I0) Q0 = true; else Q0 = false;
+if (I1) Q1 = true; else Q1 = false;
+if (I2) Q2 = true; else Q2 = false;
+if (I3) Q3 = true; else Q3 = false;
+Q4 = rotaryIntensity > 20;  // E4 + potenciômetro
+if (I0 && I1 && I2) Q5 = true; else Q5 = false;`
+    };
+    document.querySelectorAll('.ex-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            let ex = btn.getAttribute('data-ex');
+            if(exercises[ex]) codeArea.value = exercises[ex];
+            executeLogic();
+        });
+    });
+    
+    function init() {
+        updateAnalogFromPot();
+        inputs = { I0:false, I1:false, I2:false, I3:false, I4:false };
+        outputs = { Q0:false, Q1:false, Q2:false, Q3:false, Q4:false, Q5:false, AQ0:0, AQ1:4 };
+        rotaryIntensity = 0; lastRotation = 0;
+        updateInputLEDs(); updateOutputLEDs();
+        setAutoMode(true);
+        executeLogic();
+    }
+    init();
+</script>
+</body>
+</html>
